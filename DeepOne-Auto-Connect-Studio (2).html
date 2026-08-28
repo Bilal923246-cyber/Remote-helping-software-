@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DeepOne Auto-Connect Studio - Zero Manual Steps</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+<style>
+  body{ background:#070707; color:#e5e7eb; font-family: ui-sans-system, system-ui; }
+  ::-webkit-scrollbar{ width:6px; height:6px } ::-webkit-scrollbar-thumb{ background:#22c55e44; border-radius:10px }
+  .dot{ width:8px; height:8px; border-radius:50%; display:inline-block }
+  .glass{ background:#111111; border:1px solid #222; }
+  video{ background:#000 }
+</style>
+</head>
+<body class="min-h-screen flex flex-col">
+<!-- RED BANNER WARNING -->
+<div id="pathWarning" class="hidden bg-red-600 text-white text-[13px] px-4 py-2 text-center font-semibold sticky top-0 z-[100]">⚠️ WARNING: File opened as <span id="warnPath"></span> contains /c:/ file:// or %20 (space). ES modules fail. Move to C:\DeepOne (no spaces) & open via Live Server http://127.0.0.1:5500/ - This tool will still try to work!</div>
+
+<!-- TOP PRESENCE BAR -->
+<div class="sticky top-0 z-50 glass border-b border-[#222] px-4 py-3 flex flex-wrap gap-3 items-center justify-between">
+  <div class="flex items-center gap-3">
+    <div class="w-3 h-3 rounded-full bg-[#22c55e] animate-pulse"></div>
+    <h1 class="font-bold text-[15px] tracking-wide">DeepOne Auto-Connect Studio</h1>
+    <span class="text-[11px] bg-[#22c55e22] border border-[#22c55e44] text-[#22c55e] px-2 py-0.5 rounded-full">AUTO-CONNECT - NO LINK NEEDED</span>
+  </div>
+  <div class="flex items-center gap-2 text-[12px]">
+    <label class="opacity-60">Room ID:</label>
+    <input id="roomIdInput" value="deepone-auto-786" class="bg-black border border-[#333] rounded px-2 py-1 text-[12px] w-[180px] focus:border-[#22c55e] outline-none">
+    <span id="windowType" class="px-2 py-1 rounded bg-zinc-800 text-[11px]">Detecting...</span>
+    <span id="fileOpenCount" class="font-bold text-[#22c55e]">File open in 1 place</span>
+  </div>
+</div>
+
+<!-- MAIN 3 COLUMNS -->
+<div class="flex-1 grid grid-cols-12 gap-0">
+  <!-- PRESENCE 22% -->
+  <div class="col-span-12 lg:col-span-3 border-r border-[#222] p-3 flex flex-col gap-3">
+    <div class="flex justify-between items-center">
+      <h2 class="font-bold text-[13px] uppercase tracking-widest opacity-80">Presence List (22%)</h2>
+      <span id="presenceCount" class="text-[11px] bg-zinc-900 px-2 py-0.5 rounded">1</span>
+    </div>
+    <div id="presenceList" class="space-y-2 max-h-[40vh] lg:max-h-[70vh] overflow-auto"></div>
+    
+    <div class="glass rounded-lg p-3 mt-2">
+      <div class="text-[11px] opacity-60 mb-1">My Identity</div>
+      <div class="text-[12px] font-mono">Tab: <span id="myTabId" class="text-[#22c55e]">-</span></div>
+      <div class="text-[12px] font-mono">Peer: <span id="myPeerId" class="text-[#22c55e]">-</span></div>
+      <div class="text-[11px] mt-2 opacity-60" id="bcStatus">BroadcastChannel: checking...</div>
+    </div>
+
+    <div class="glass rounded-lg p-2 text-[11px] opacity-70">
+      <b>How to Test:</b><br>
+      1. Open this file in Normal Chrome<br>
+      2. Open same file in Incognito (Ctrl+Shift+N)<br>
+      3. Normal me Start Auto Share dabao<br>
+      4. Incognito me auto video aa jayegi<br>
+      5. Write Everywhere box me type -> both sync
+    </div>
+  </div>
+
+  <!-- SCREEN 48% -->
+  <div class="col-span-12 lg:col-span-5 border-r border-[#222] p-3 flex flex-col gap-3">
+    <div class="flex justify-between items-center">
+      <h2 class="font-bold text-[13px] uppercase tracking-widest opacity-80">Screen Area (48%)</h2>
+      <div class="flex gap-2">
+        <button id="fullViewBtn" class="bg-zinc-800 hover:bg-zinc-700 text-[11px] px-3 py-1 rounded border border-[#333]">⛶ Full View</button>
+      </div>
+    </div>
+
+    <!-- SHARER AREA -->
+    <div class="glass rounded-xl p-3 space-y-3">
+      <div class="flex justify-between items-center">
+        <span class="text-[12px] font-bold">SHARER</span>
+        <span id="sharerStatus" class="text-[11px] px-2 py-0.5 rounded bg-zinc-800">Idle</span>
+      </div>
+      <button id="startShareBtn" class="w-full bg-[#22c55e] hover:bg-[#16a34a] text-black font-bold py-3 rounded-lg text-[14px]">🚀 Start Auto Share (No Link Needed)</button>
+      <div class="relative aspect-video bg-black rounded-lg overflow-hidden border border-[#222]">
+        <video id="sharerVideo" autoplay muted playsinline class="w-full h-full object-contain"></video>
+        <div id="sharerClickDot" class="hidden absolute w-4 h-4 bg-red-500 rounded-full -translate-x-1/2 -translate-y-1/2 pointer-events-none z-10 border-2 border-white"></div>
+        <div id="sharerOverlay" class="absolute inset-0 hidden"></div>
+      </div>
+      <div class="text-[11px] opacity-60">Status: <span id="sharerLog">Not sharing</span></div>
+    </div>
+
+    <!-- HELPER AREA -->
+    <div class="glass rounded-xl p-3 space-y-3">
+      <div class="flex justify-between items-center">
+        <span class="text-[12px] font-bold">HELPER - Auto Connected View</span>
+        <span id="helperStatus" class="text-[11px] px-2 py-0.5 rounded bg-zinc-800">Waiting for Sharer...</span>
+      </div>
+      <div id="helperVideoWrap" class="relative aspect-video bg-black rounded-lg overflow-hidden border border-[#222] group">
+        <video id="helperVideo" autoplay playsinline class="w-full h-full object-contain"></video>
+        <div id="helperClickOverlay" class="absolute inset-0 cursor-crosshair z-10">
+          <div class="absolute inset-0 bg-transparent group-hover:bg-[#22c55e]/5 transition"></div>
+          <div class="absolute bottom-2 left-2 text-[10px] bg-black/70 px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition">Click anywhere to guide Sharer (x,y 0-1)</div>
+        </div>
+        <div id="helperClickDot" class="hidden absolute w-4 h-4 bg-red-500 rounded-full -translate-x-1/2 -translate-y-1/2 pointer-events-none z-20 border-2 border-white"></div>
+      </div>
+      <div class="flex gap-2">
+        <input id="typeBox" placeholder="Type here -> Send to Sharer" class="flex-1 bg-black border border-[#333] rounded px-3 py-2 text-[12px] focus:border-[#22c55e] outline-none">
+        <button id="sendTypeBtn" class="bg-zinc-800 hover:bg-zinc-700 px-4 py-2 rounded text-[12px] border border-[#333]">Send Type</button>
+      </div>
+      <div class="flex gap-2 flex-wrap" id="quickSends">
+        <button class="qs bg-[#111] border border-[#333] px-2 py-1 rounded text-[11px] hover:bg-[#22c55e22]">CNIC Nikalo</button>
+        <button class="qs bg-[#111] border border-[#333] px-2 py-1 rounded text-[11px] hover:bg-[#22c55e22]">Scroll Down</button>
+        <button class="qs bg-[#111] border border-[#333] px-2 py-1 rounded text-[11px] hover:bg-[#22c55e22]">Copy Serial</button>
+        <button class="qs bg-[#111] border border-[#333] px-2 py-1 rounded text-[11px] hover:bg-[#22c55e22]">Next Tab</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WRITE EVERYWHERE 30% -->
+  <div class="col-span-12 lg:col-span-4 p-3 flex flex-col gap-3">
+    <h2 class="font-bold text-[13px] uppercase tracking-widest opacity-80">Write Everywhere + Actions Log (30%)</h2>
+    
+    <div class="glass rounded-xl p-3">
+      <label class="text-[12px] font-bold flex items-center gap-2"><span>✍️ Write Here - Sab Jagah Likha Jayega</span><span id="syncBadge" class="text-[10px] bg-[#22c55e] text-black px-2 py-0.5 rounded-full hidden">Synced</span></label>
+      <textarea id="writeEverywhere" placeholder="Yahan likho - sab tabs me auto appear hoga... (Write Everywhere Sync)" class="w-full mt-2 h-[140px] bg-black border border-[#333] rounded-lg p-3 text-[13px] focus:border-[#22c55e] outline-none resize-none"></textarea>
+      <div class="text-[11px] opacity-50 mt-1 flex justify-between"><span>BroadcastChannel + PeerJS Data Sync</span><span id="syncCount">Synced to 1 tabs</span></div>
+    </div>
+
+    <div class="glass rounded-xl p-3 flex-1 flex flex-col">
+      <div class="font-bold text-[12px] mb-2">Actions Log</div>
+      <div id="actionsLog" class="flex-1 bg-black rounded p-2 text-[11px] font-mono overflow-auto max-h-[300px] space-y-1"></div>
+      <button onclick="document.getElementById('actionsLog').innerHTML=''" class="mt-2 text-[11px] bg-zinc-800 px-3 py-1 rounded w-fit">Clear Log</button>
+    </div>
+
+    <div class="glass rounded-xl p-3 text-[11px] space-y-1">
+      <div class="font-bold">Internet Version (Vercel):</div>
+      <div class="opacity-70">PeerJS config: host 0.peerjs.com:443, shareable link ?peer=xxx&tab=yyy&mode=helper, WhatsApp share + QR via api.qrserver.com</div>
+      <div class="opacity-70">Deploy: C:\DeepOne (no spaces) -> vercel.com -> New Project -> Deploy -> https://deepone-help.vercel.app</div>
+    </div>
+  </div>
+</div>
+
+<!-- FULLSCREEN HELPER VIEW -->
+<div id="fullViewOverlay" class="hidden fixed inset-0 z-[200] bg-black">
+  <div class="relative w-full h-full">
+    <video id="fullViewVideo" autoplay playsinline class="w-full h-full object-contain"></video>
+    <div id="fullViewClickOverlay" class="absolute inset-0 cursor-crosshair"></div>
+    <button id="closeFullView" class="absolute top-4 right-4 bg-white text-black px-4 py-2 rounded-full font-bold text-[13px]">✕ Close Full View</button>
+    <div id="fullViewDot" class="hidden absolute w-5 h-5 bg-red-500 rounded-full -translate-x-1/2 -translate-y-1/2 pointer-events-none border-2 border-white"></div>
+  </div>
+</div>
+
+<script>
+// ==== CORE VARIABLES ====
+const roomIdDefault = 'deepone-auto-786';
+let tabId = 'tab-' + Math.random().toString(36).substr(2,6);
+let peerId = 'auto-' + Math.random().toString(36).substr(2,6);
+let windowType = 'Normal';
+let bc = null;
+let peer = null;
+let connections = {};
+let sharedStream = null;
+let isSharing = false;
+let presence = [];
+let lastTextTimestamp = 0;
+let sharerTabId = null;
+
+const roomInput = document.getElementById('roomIdInput');
+const myTabIdEl = document.getElementById('myTabId');
+const myPeerIdEl = document.getElementById('myPeerId');
+const fileOpenCountEl = document.getElementById('fileOpenCount');
+const presenceCountEl = document.getElementById('presenceCount');
+const presenceListEl = document.getElementById('presenceList');
+const bcStatusEl = document.getElementById('bcStatus');
+const windowTypeEl = document.getElementById('windowType');
+const pathWarningEl = document.getElementById('pathWarning');
+const warnPathEl = document.getElementById('warnPath');
+
+myTabIdEl.textContent = tabId;
+myPeerIdEl.textContent = peerId;
+
+// ==== PATH WARNING CHECK ====
+(function checkPath(){
+  const url = window.location.href;
+  if(url.includes('/c:/') || url.includes('file://') || url.includes('%20') || url.includes('/C:/')){
+    pathWarningEl.classList.remove('hidden');
+    warnPathEl.textContent = url.slice(0,120);
+  }
+})();
+
+// ==== DETECT NORMAL / INCOGNITO via storage estimate ====
+async function detectWindowType(){
+  try{
+    if(navigator.storage && navigator.storage.estimate){
+      const est = await navigator.storage.estimate();
+      // Incognito often has lower quota or throws
+      windowType = (est.quota < 120000000) ? 'Incognito' : 'Normal';
+    }else{
+      windowType = 'Normal';
+    }
+  }catch(e){ windowType = 'Incognito'; }
+  windowTypeEl.textContent = windowType;
+  const color = windowType==='Normal'?'#22c55e':'#f59e0b';
+  windowTypeEl.style.background = color+'22';
+  windowTypeEl.style.border = '1px solid '+color+'44';
+  windowTypeEl.style.color = color;
+}
+detectWindowType();
+
+// ==== BROADCAST CHANNEL SETUP ====
+function setupBroadcast(){
+  try{
+    bc = new BroadcastChannel('deepone-auto-room');
+    bcStatusEl.textContent = 'BroadcastChannel: ACTIVE ✅';
+    bcStatusEl.style.color = '#22c55e';
+    bc.onmessage = (ev)=>{
+      const msg = ev.data;
+      if(!msg || msg.tabId===tabId) return;
+      handleMessage(msg);
+    };
+    log('BroadcastChannel ACTIVE');
+  }catch(e){
+    bcStatusEl.textContent = 'BroadcastChannel: FAILED - using PeerJS fallback ❌';
+    bcStatusEl.style.color = '#ef4444';
+    log('BC failed, fallback to PeerJS mesh');
+  }
+}
+setupBroadcast();
+
+// ==== PEERJS SETUP ====
+function setupPeer(){
+  try{
+    peer = new Peer(peerId, { config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] } });
+    peer.on('open', (id)=>{
+      log('PeerJS open: '+id+' Room: '+roomInput.value);
+      // Try connect to host
+      if(id!=='deepone-auto-host'){
+        setTimeout(()=>{
+          try{
+            const conn = peer.connect('deepone-auto-host');
+            setupConn(conn);
+          }catch(e){}
+        },800);
+      }
+    });
+    peer.on('connection', (conn)=>{
+      setupConn(conn);
+    });
+    peer.on('call', (call)=>{
+      if(sharedStream){
+        call.answer(sharedStream);
+        log('Answered call from '+call.peer+' with stream');
+      }else{
+        log('Call from '+call.peer+' but no stream yet');
+      }
+    });
+    peer.on('error', (err)=>{
+      if(err.type==='peer-unavailable'){
+        // Try to become host if host not available
+        if(roomInput.value){
+          try{
+            const hostPeer = new Peer('deepone-auto-host', { config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] } });
+            hostPeer.on('open', ()=>log('Became host deepone-auto-host'));
+            hostPeer.on('connection', c=>setupConn(c, hostPeer));
+          }catch(e){}
+        }
+      }
+      log('Peer error: '+err.type);
+    });
+  }catch(e){
+    log('PeerJS not loaded - Using BroadcastChannel simulated connection');
+  }
+}
+setupPeer();
+
+function setupConn(conn, p=peer){
+  const pid = conn.peer;
+  connections[pid]=conn;
+  conn.on('open', ()=>{
+    log('Data conn open to '+pid);
+    // exchange presence
+    conn.send({type:'HELLO', tabId, peerId, timestamp:Date.now(), roomId:roomInput.value});
+    if(isSharing && sharedStream){
+      // if sharer, notify helper
+      conn.send({type:'SHARER_STARTED', tabId, peerId, tabIdShared:tabId, timestamp:Date.now()});
+    }
+  });
+  conn.on('data', (msg)=>handleMessage(msg));
+  conn.on('close', ()=>{ delete connections[pid]; });
+}
+
+// ==== PRESENCE SYSTEM ====
+function updatePresence(){
+  const now = Date.now();
+  const key='deepone-presence';
+  let arr=[];
+  try{ arr=JSON.parse(localStorage.getItem(key)||'[]'); }catch(e){ arr=[]; }
+  // upsert self
+  arr = arr.filter(p=>p.tabId!==tabId);
+  arr.push({tabId, peerId, lastSeen:now, role: isSharing ? 'Sharer - LIVE' : 'Watching', windowType});
+  // cleanup 15s
+  arr = arr.filter(p=>now - p.lastSeen < 15000);
+  try{ localStorage.setItem(key, JSON.stringify(arr)); }catch(e){}
+  presence = arr;
+  renderPresence();
+}
+
+function renderPresence(){
+  presenceCountEl.textContent = presence.length;
+  fileOpenCountEl.textContent = `File open in ${presence.length} places`;
+  presenceListEl.innerHTML = presence.map((p,i)=>{
+    const ago = Math.floor((Date.now()-p.lastSeen)/1000);
+    const isMe = p.tabId===tabId;
+    const green = ago<6;
+    return `<div class="flex items-center justify-between bg-black border border-[#222] rounded px-2 py-2 text-[11px] ${isMe?'border-[#22c55e44]':''}">
+      <div class="flex items-center gap-2">
+        <span class="dot" style="background:${green?'#22c55e':'#eab308'}"></span>
+        <span class="font-mono">${p.tabId} ${isMe?'(You)':''}</span>
+      </div>
+      <div class="text-right">
+        <div class="${p.role.includes('LIVE')?'text-[#22c55e] font-bold':''}">${p.role}</div>
+        <div class="opacity-60">${p.windowType} - ${ago}s ago - ${green?'Green':'Yellow'}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+setInterval(()=>{
+  updatePresence();
+  // heartbeat HELLO
+  const msg={type:'HELLO', tabId, peerId, timestamp:Date.now(), roomId:roomInput.value, role:isSharing?'Sharer - LIVE':'Watching', windowType};
+  if(bc) try{ bc.postMessage(msg); }catch(e){}
+  Object.values(connections).forEach(c=>{ try{ if(c.open) c.send(msg); }catch(e){} });
+},5000);
+updatePresence();
+
+// ==== MESSAGE HANDLER ====
+function handleMessage(msg){
+  if(!msg || !msg.type) return;
+  switch(msg.type){
+    case 'HELLO':
+      // update presence from remote
+      if(msg.tabId && msg.tabId!==tabId){
+        const now=Date.now();
+        let arr=[]; try{ arr=JSON.parse(localStorage.getItem('deepone-presence')||'[]'); }catch(e){}
+        arr = arr.filter(p=>p.tabId!==msg.tabId);
+        arr.push({tabId:msg.tabId, peerId:msg.peerId, lastSeen:msg.timestamp||now, role:msg.role||'Watching', windowType:msg.windowType||'Unknown'});
+        try{ localStorage.setItem('deepone-presence', JSON.stringify(arr)); }catch(e){}
+      }
+      break;
+    case 'SHARER_STARTED':
+      sharerTabId = msg.tabId;
+      log(`SHARER_STARTED from ${msg.tabId} - auto joining in 500ms`);
+      document.getElementById('helperStatus').textContent = `Auto-Connected to Sharer ${msg.tabId}`;
+      document.getElementById('helperStatus').className='text-[11px] px-2 py-0.5 rounded bg-[#22c55e22] text-[#22c55e]';
+      // Auto-connect logic
+      setTimeout(()=>{
+        if(window.sharedStream && msg.tabId!==tabId){
+          // same-origin shared JS context? attempt to use global if available (for same browser different window via BroadcastChannel sharing stream is not possible, but we store reference)
+          // Actually cross-window same origin can share via local trick: use peer call if not same context
+        }
+        // If PeerJS stream available, try call sharer
+        if(peer && !isSharing){
+          try{
+            const call = peer.call(msg.peerId, null); // will fail if no stream, but we handle data channel
+            // Instead request stream via data
+            if(connections[msg.peerId] && connections[msg.peerId].open){
+              connections[msg.peerId].send({type:'REQUEST_STREAM', tabId});
+            }
+          }catch(e){}
+        }
+        // For same-browser BroadcastChannel, we cannot transfer MediaStream, but we can use getDisplayMedia fallback for demo; for true auto we use peer.call
+      },500);
+      break;
+    case 'REQUEST_STREAM':
+      if(isSharing && sharedStream && connections[msg.tabId]===undefined){
+        // find connection by tab
+      }
+      if(isSharing && sharedStream){
+        // find peerId from tabId presence
+        const pres = presence.find(p=>p.tabId===msg.tabId);
+        if(pres){
+          try{
+            const call = peer.call(pres.peerId, sharedStream);
+            log('Calling '+pres.peerId+' with stream for '+msg.tabId);
+          }catch(e){ log('Call failed '+e.message); }
+        }
+      }
+      break;
+    case 'SYNC_TEXT':
+      if(msg.timestamp > lastTextTimestamp && msg.tabId!==tabId){
+        lastTextTimestamp = msg.timestamp;
+        const ta = document.getElementById('writeEverywhere');
+        if(ta.value!==msg.text){
+          ta.value = msg.text;
+          showSyncBadge();
+        }
+      }
+      break;
+    case 'CLICK':
+      if(isSharing){
+        showSharerClick(msg.x, msg.y, msg.tabId);
+        log(`Click @ ${msg.x.toFixed(2)},${msg.y.toFixed(2)} from ${msg.tabId}`);
+      }
+      break;
+    case 'TYPE_TEXT':
+      if(isSharing){
+        log(`Helper ${msg.tabId} typed: ${msg.text}`);
+        // Could inject via clipboard simulation
+      }
+      break;
+  }
+}
+
+// ==== AUTO SHARE BUTTON ====
+document.getElementById('startShareBtn').addEventListener('click', async ()=>{
+  try{
+    const stream = await navigator.mediaDevices.getDisplayMedia({video:true, audio:false});
+    window.sharedStream = stream;
+    sharedStream = stream;
+    document.getElementById('sharerVideo').srcObject = stream;
+    isSharing = true;
+    document.getElementById('sharerStatus').textContent='● LIVE green';
+    document.getElementById('sharerStatus').className='text-[11px] px-2 py-0.5 rounded bg-[#22c55e] text-black font-bold';
+    document.getElementById('sharerLog').textContent = `Sharing ${tabId} - Window/Tab selected`;
+    log('Started sharing - Broadcasting SHARER_STARTED');
+    const msg={type:'SHARER_STARTED', tabId, peerId, tabIdShared:tabId, timestamp:Date.now()};
+    if(bc) bc.postMessage(msg);
+    Object.values(connections).forEach(c=>{ try{ if(c.open) c.send(msg); }catch(e){} });
+    // Announce via PeerJS mesh
+    updatePresence();
+
+    stream.getVideoTracks()[0].addEventListener('ended', ()=>{
+      isSharing=false;
+      document.getElementById('sharerStatus').textContent='Ended';
+      log('Screen share ended');
+      updatePresence();
+    });
+  }catch(e){
+    log('getDisplayMedia failed: '+e.message);
+    alert('Screen share cancelled or failed: '+e.message);
+  }
+});
+
+// ==== PEER CALL INCOMING STREAM HANDLING ====
+if(peer){
+  // peer.on call already set, but need to handle stream event
+  const origSetup = peer.on;
+}
+
+// Enhance peer call handling
+setTimeout(()=>{
+  if(peer){
+    peer.on('call', call=>{
+      call.answer(); // answer without stream if helper
+      call.on('stream', remoteStream=>{
+        document.getElementById('helperVideo').srcObject = remoteStream;
+        document.getElementById('fullViewVideo').srcObject = remoteStream;
+        document.getElementById('helperStatus').textContent = 'Receiving LIVE stream';
+        log('Received remote stream from '+call.peer);
+      });
+    });
+  }
+},100);
+
+// ==== WRITE EVERYWHERE SYNC ====
+const writeTA = document.getElementById('writeEverywhere');
+writeTA.addEventListener('input', (e)=>{
+  const text = e.target.value;
+  const ts = Date.now();
+  lastTextTimestamp = ts;
+  const msg={type:'SYNC_TEXT', text, tabId, timestamp:ts};
+  if(bc) try{ bc.postMessage(msg); }catch(e){}
+  Object.values(connections).forEach(c=>{ try{ if(c.open) c.send(msg); }catch(e){} });
+  try{
+    localStorage.setItem('deepone-write', JSON.stringify({text, ts}));
+  }catch(e){}
+  document.getElementById('syncCount').textContent = `Synced to ${presence.length} tabs`;
+  showSyncBadge();
+});
+
+function showSyncBadge(){
+  const b=document.getElementById('syncBadge');
+  b.classList.remove('hidden');
+  setTimeout(()=>b.classList.add('hidden'),1500);
+}
+
+// Load initial write from localStorage
+try{
+  const saved = JSON.parse(localStorage.getItem('deepone-write')||'null');
+  if(saved && saved.text) writeTA.value = saved.text;
+}catch(e){}
+
+// ==== CLICK OVERLAY -> SHARER ====
+function setupClickOverlay(overlayId, dotId, videoId){
+  const overlay = document.getElementById(overlayId);
+  const dot = document.getElementById(dotId);
+  if(!overlay) return;
+  overlay.addEventListener('click', (e)=>{
+    const rect = overlay.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width;
+    const y = (e.clientY - rect.top) / rect.height;
+    const msg={type:'CLICK', x, y, tabId, timestamp:Date.now()};
+    if(bc) try{ bc.postMessage(msg); }catch(e){}
+    Object.values(connections).forEach(c=>{ try{ if(c.open) c.send(msg); }catch(e){} });
+    // show local dot
+    dot.style.left = (x*100)+'%';
+    dot.style.top = (y*100)+'%';
+    dot.classList.remove('hidden');
+    setTimeout(()=>dot.classList.add('hidden'),2000);
+    log(`Click sent @ ${x.toFixed(2)},${y.toFixed(2)}`);
+  });
+}
+setupClickOverlay('helperClickOverlay','helperClickDot','helperVideo');
+setupClickOverlay('fullViewClickOverlay','fullViewDot','fullViewVideo');
+
+function showSharerClick(x,y, fromTab){
+  const dot=document.getElementById('sharerClickDot');
+  const video=document.getElementById('sharerVideo');
+  if(!dot || !video) return;
+  dot.style.left=(x*100)+'%';
+  dot.style.top=(y*100)+'%';
+  dot.classList.remove('hidden');
+  setTimeout(()=>dot.classList.add('hidden'),2000);
+  const fullDot=document.getElementById('fullViewDot');
+  if(fullDot){ fullDot.style.left=(x*100)+'%'; fullDot.style.top=(y*100)+'%'; fullDot.classList.remove('hidden'); setTimeout(()=>fullDot.classList.add('hidden'),2000); }
+}
+
+// ==== FULL VIEW TOGGLE ====
+document.getElementById('fullViewBtn').addEventListener('click', ()=>{
+  document.getElementById('fullViewOverlay').classList.remove('hidden');
+  const helperStream = document.getElementById('helperVideo').srcObject;
+  if(helperStream) document.getElementById('fullViewVideo').srcObject = helperStream;
+  else if(window.sharedStream) document.getElementById('fullViewVideo').srcObject = window.sharedStream;
+});
+document.getElementById('closeFullView').addEventListener('click', ()=>{
+  document.getElementById('fullViewOverlay').classList.add('hidden');
+});
+
+// ==== TYPE BOX ====
+document.getElementById('sendTypeBtn').addEventListener('click', ()=>{
+  const txt=document.getElementById('typeBox').value;
+  if(!txt) return;
+  const msg={type:'TYPE_TEXT', text:txt, tabId, timestamp:Date.now()};
+  if(bc) try{ bc.postMessage(msg); }catch(e){}
+  Object.values(connections).forEach(c=>{ try{ if(c.open) c.send(msg); }catch(e){} });
+  log('Send Type: '+txt);
+  document.getElementById('typeBox').value='';
+});
+document.querySelectorAll('.qs').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.getElementById('typeBox').value = btn.textContent;
+    document.getElementById('sendTypeBtn').click();
+  });
+});
+
+// ==== LOGGING ====
+function log(msg){
+  const el=document.getElementById('actionsLog');
+  const time=new Date().toLocaleTimeString();
+  const div=document.createElement('div');
+  div.textContent=`[${time}] ${msg}`;
+  el.prepend(div);
+  console.log('[DeepOne]',msg);
+}
+
+// Initial HELLO broadcast
+setTimeout(()=>{
+  const msg={type:'HELLO', tabId, peerId, timestamp:Date.now(), roomId:roomInput.value, role:'Watching', windowType};
+  if(bc) try{ bc.postMessage(msg); }catch(e){}
+},300);
+
+// Listen storage events for presence across tabs (incognito isolation fallback)
+window.addEventListener('storage', (e)=>{
+  if(e.key==='deepone-presence'){ renderPresence(); }
+  if(e.key==='deepone-write' && e.newValue){
+    try{
+      const data=JSON.parse(e.newValue);
+      if(data.ts > lastTextTimestamp){
+        lastTextTimestamp=data.ts;
+        writeTA.value=data.text;
+        showSyncBadge();
+      }
+    }catch(e){}
+  }
+});
+
+// For same-origin auto-connect: if sharer started in another tab of same browser, we can poll for sharedStream via localStorage signal + use peer call
+// Poll to auto-set helper video if window.sharedStream exists globally in same context (for demo of same browser windows sharing JS context via BroadcastChannel can't share stream, but peer call will)
+
+log('DeepOne Auto-Connect Studio Loaded - Tab '+tabId+' Peer '+peerId);
+log('Open in 2 windows (Normal + Incognito Ctrl+Shift+N), click Start Auto Share, helper auto-connects in 500ms');
+</script>
+</body>
+</html>
